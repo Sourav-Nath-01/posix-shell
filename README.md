@@ -4,7 +4,7 @@
 
 **Author:** Sourav Nath
 
-<!-- Demo: record it with `vhs docs/demo.tape`, then replace this comment with:  ![demo](docs/demo.gif)  -->
+![demo](docs/demo.gif)
 
 An interactive Unix shell written in C++17 using only POSIX system calls — no readline or other libraries. It runs programs in the foreground and background, connects them with pipes, redirects input and output, expands `$VARIABLES` and `*.txt` wildcards, and has job control (Ctrl-Z, `jobs`, `fg`, `bg`). The line editor (arrow keys, history, TAB completion) is written from scratch on top of `termios`.
 
