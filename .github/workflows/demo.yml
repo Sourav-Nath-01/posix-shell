@@ -1,0 +1,30 @@
+name: Record demo
+
+# Records docs/demo.gif from docs/demo.tape with vhs.
+# Start it by hand from the Actions tab (or: gh workflow run demo.yml),
+# then download the "demo-gif" artifact and commit it as docs/demo.gif.
+on:
+  workflow_dispatch:
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the shell
+        run: make
+
+      - name: Use a short host name, so the prompt reads runner@demo
+        run: sudo hostname demo
+
+      - name: Record the GIF
+        uses: charmbracelet/vhs-action@v2
+        with:
+          path: docs/demo.tape
+
+      - name: Upload the GIF
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-gif
+          path: docs/demo.gif

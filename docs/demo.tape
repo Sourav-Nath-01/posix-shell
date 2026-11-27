@@ -1,5 +1,9 @@
 # Records the demo GIF for the README.
 #
+# Easiest: run the "Record demo" workflow on GitHub (Actions tab), then
+# download the "demo-gif" artifact and save it as docs/demo.gif.
+#
+# Or locally:
 # 1. Install vhs: https://github.com/charmbracelet/vhs
 # 2. Build the shell:  make
 # 3. Record:           vhs docs/demo.tape      (creates docs/demo.gif)
@@ -13,7 +17,7 @@ Set Height 650
 Set TypingSpeed 60ms
 
 Hide
-Type "./shell" Enter
+Type "clear && ./shell" Enter
 Sleep 500ms
 Show
 
@@ -25,12 +29,12 @@ Sleep 1.5s
 Type "ls -l src | head -4" Enter
 Sleep 2s
 
-# TAB completion and the UP arrow
+# TAB completion and the UP arrow (TAB adds the space after "makefile")
 Type "cat mak"
 Sleep 500ms
 Tab
 Sleep 500ms
-Type " | head -3" Enter
+Type "| head -3" Enter
 Sleep 1.5s
 Up
 Sleep 1s
