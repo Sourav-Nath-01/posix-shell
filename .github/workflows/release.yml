@@ -1,0 +1,31 @@
+name: Release
+
+# Runs when a version tag is pushed, for example:
+#   git tag v1.0
+#   git push origin v1.0
+# It tests the code, builds a ready-to-run binary and attaches it to a GitHub Release.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write   # needed to create the release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run the tests
+        run: make test
+
+      - name: Build the release binary
+        run: make release
+
+      - name: Create the GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: posix-shell-linux-x86_64
+          generate_release_notes: true

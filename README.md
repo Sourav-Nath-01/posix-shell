@@ -1,117 +1,85 @@
-**Author**
-===========
-Name: Sourav Nath
+# POSIX Shell in C++
 
-**Project Title**
-=================
-POSIX Shell Implementation
+[![CI](https://github.com/Sourav-Nath-01/posix-shell/actions/workflows/ci.yml/badge.svg)](https://github.com/Sourav-Nath-01/posix-shell/actions/workflows/ci.yml)
 
-**Project Description**
-=======================
-I implemented a shell which support semicolon separated list of commands , also support '&' operator which lets a program run in the background after printing the process id of the newly created process
+**Author:** Sourav Nath
 
-**Files Overview**
-=======================
-***---Under src Directory---***
-## Main.cpp - Entry point of Shell. 
->> This file control all the logics which decide when a user write any command on terminal then how that command should parse and what function should be called for that       commands etc.
+<!-- Demo: record it with `vhs docs/demo.tape`, then replace this comment with:  ![demo](docs/demo.gif)  -->
 
-## shell.cpp – Main shell implementation, handles command parsing, execution, and pipelines.
->>Defination of all functions are implemented here. this file contain defination of all the commands like ls,cd,pinfo,search,pwd,echo etc.
+An interactive Unix shell written in C++17 using only POSIX system calls — no readline or other libraries. It runs programs in the foreground and background, connects them with pipes, redirects input and output, expands `$VARIABLES` and `*.txt` wildcards, and has job control (Ctrl-Z, `jobs`, `fg`, `bg`). The line editor (arrow keys, history, TAB completion) is written from scratch on top of `termios`.
 
-***---Under include Directory---***
-## shell.h – Header file with function declarations and macros.
->>This file contain all the header files. which indicates what header files and what libraries we have used in out code.
+## Build and run
 
-***---Other Files (Root Directory)----***
-## Makefile – Build instructions for compiling the shell.
->> This is like guide which helps to run our programme in easy way.
-## shellHistory.txt – Stores command history (created at runtime).
->>To implement history command in shell we have to store the previous commands so we will be creating shellHistory.txt which will store all the history.
-## README.md – Project description and documentation.
->>here we have write a brief of our project like what is our project about, what we have implemented and how to run this programme etc.
+Needs only `g++` and `make` (plus Python 3 to run the interactive tests).
 
-**How to Run**
-===================
-1)Open a terminal in the project directory.
+```
+make           # builds ./shell
+./shell        # start the shell
+make test      # 67 automated checks
+make release   # optimised binary that runs on Linux without extra libraries
+```
 
-2)Build the shell using make:
-                make
-3)Run the shell executable:
-                ./shell
+Pushing a version tag (`git tag v1.0 && git push origin v1.0`) makes GitHub build and publish that binary on the Releases page.
 
-4)Use the shell like a normal terminal. Built-in commands (cd, pwd, echo, ls, pinfo, search) and system commands can be run.
+## Features
 
-5)To exit the shell, use exit or press Ctrl-D.
+| Feature | Examples |
+|---|---|
+| Prompt `user@host:folder>`, where `~` is the folder the shell started in | `sourav@ubuntu:~/src>` |
+| Several commands per line, spaces/tabs anywhere, quotes | `ls -a ; cd test`, `echo "a   b"` |
+| Variables and wildcards | `echo $HOME`, `cat src/*.cpp \| wc -l` |
+| Built-ins: `cd` (`.` `..` `-` `~`), `pwd`, `echo`, `exit` | `cd -`, `cd ~/notes` |
+| `ls` with `-a`, `-l` in any order; `-l` output matches GNU `ls -l` | `ls -l d1 -a d2`, `ls -la file.txt` |
+| Background jobs print their PID; finished jobs are reported and reaped (no zombies) | `sleep 10 &` → `[1] 4321` |
+| `pinfo [pid]`: status (`+` = foreground), virtual memory, executable path from `/proc` | `pinfo`, `pinfo 4321` |
+| `search <name>` looks for a file or folder under the current folder | `search notes.txt` → `True` |
+| Redirection `<`, `>`, `>>` (new files get mode 0644) | `sort < in.txt > out.txt` |
+| Pipelines of any length, mixed with redirection and built-ins | `cat f \| head -7 \| tail -5 >> log.txt` |
+| Ctrl-C stops the foreground job, Ctrl-Z pauses it, Ctrl-D exits | `jobs`, `fg %1`, `bg` |
+| Line editing: ←/→, Home/End, Backspace/Delete, Ctrl-A/E/U/L | |
+| `history [n]`: 20 commands kept across sessions, ↑/↓ to browse and edit them | `history 15` |
+| TAB completes commands (built-ins and `$PATH`) and file/folder names | `ca<TAB>`, `cat src/ma<TAB>` |
 
+## Design
 
-**Dependencies**
-=============================
-Libraries:
--------------
-<iostream> – For input/output operations.
+`main()` creates one `Shell` object, which owns all the other parts:
 
-<string> – For handling strings.
+```
+Shell
+ |-- LineEditor       reads keys in raw mode; uses History and Completer
+ |-- Parser           line -> tokens -> pipelines ($VAR and *.txt are expanded)
+ |-- Executor         fork/exec, pipes, redirections
+ |-- JobManager       process groups, the terminal, jobs/fg/bg
+ |-- BuiltinRegistry  name -> Builtin object (CdCommand, LsCommand, ...)
+ `-- History          last 20 commands, saved to ~/.posix_shell_history
+```
 
-<vector> – To store command tokens and arguments.
+- **Builtins** share one interface, `Builtin::run(args)`. Adding a command means writing one new class and registering it; nothing else changes.
+- **Pipelines:** every command is forked. Neighbours are joined with `pipe` + `dup2`, and `< > >>` files are opened and put on stdin/stdout before `execvp`. A builtin on its own (`cd`, `exit`, `fg` ...) runs inside the shell, because it has to change the shell itself.
+- **Job control:** each pipeline gets its own process group, and the shell hands the terminal to the foreground group with `tcsetpgrp`. So Ctrl-C and Ctrl-Z reach only that job, never the shell or the background jobs. A job stopped with Ctrl-Z goes into the `JobManager`, and `fg`/`bg` resume it with `SIGCONT`.
+- **No zombies:** before each prompt the shell collects finished background processes with `waitpid(-1, WNOHANG)` and prints `[n] Done ...`, like bash.
+- **Line editor:** `RawModeGuard` switches the terminal to raw mode (no echo, no line buffering, Ctrl-C as a normal key) and restores it in its destructor (RAII). After every key the prompt and text are redrawn with ANSI escape codes. The editor works out rows and columns itself, so long lines that wrap can still be edited.
+- **RAII** is also used by `SavedStdio`, which restores stdin/stdout after a builtin runs with a redirection (`pwd > out.txt`).
 
-<unistd.h> – For system calls like fork(), exec(), chdir(), getcwd().
+## Code layout
 
-<sys/types.h> – For data types like pid_t.
+| File | What it does |
+|---|---|
+| `src/main.cpp` | Creates the `Shell` and runs it |
+| `src/shell.cpp` | Main loop, prompt, registers the builtins |
+| `src/line_editor.cpp` | `LineEditor` and `RawModeGuard`: keys, editing, history browsing, redrawing |
+| `src/completer.cpp` | TAB completion of commands and file names |
+| `src/parser.cpp` | Tokenizer and parser, `$VAR` and wildcard expansion |
+| `src/executor.cpp` | Runs pipelines: fork, pipes, redirection |
+| `src/job_manager.cpp` | Job table, foreground/background, terminal ownership |
+| `src/builtins.cpp` | Builtin registry and `cd`, `pwd`, `echo`, `exit`, `pinfo`, `search`, `history`, `jobs`, `fg`, `bg` |
+| `src/ls_command.cpp` | `ls` with `-a` / `-l` |
+| `src/history.cpp` | Stores and saves the history |
+| `src/utils.cpp` | Small shared helpers |
+| `include/*.h` | One header per class (`shell.h` shows how they fit together) |
 
-<sys/wait.h> – For wait() and waitpid() to handle child processes.
+## Tests
 
-<fcntl.h> – For file operations, especially for redirection.
-
-<signal.h> – To handle signals like SIGINT.
-
-<readline/readline.h> & <readline/history.h> – For command-line input with history support.
-
-<limits.h> – For constants like PATH_MAX.
-
-Tools:
---------
-g++ – Compiler to build the project.
-
-make – To automate compilation using the Makefile.
-
-Linux/Unix environment – Needed for system calls and shell behavior.
-
-
-**Features Implemented**
-=========================
-
-1.Display requirement: When we execute this code, a shell prompt of the following form appear along
-with it:
-_username_@_system_name_:_current_directory_>
-
-
-2.This shell includes built-in commands like cd (which supports ., .., -, and ~ and shows the full path after changing directories), pwd (to display the current directory), and echo (to print text with spaces and tabs as-is). It also supports the ls command with -a and -l flags, allowing you to list files and directories in any order, with ls -l showing detailed file information. Besides these, the shell can run regular Linux commands, handle background processes using &, support piping and input/output redirection (<, >, >>), keep a history of commands, and respond to signals like Ctrl+C for stopping foreground tasks.
-
-3.Implement the ls command with its two flags “-a” and “-l” with all the following cases.
-
-4.The shell runs system commands in the foreground (waits for completion) or background (continues running, shows PID). Multiple background processes are supported, and non-built-in commands like gedit or vi can run in either mode.
-
-5.The pinfo command displays process information for the shell, including process status, memory usage, and executable path. popen() is not used for its implementation.
-
-6.The search command looks for a file or folder in the current directory and all its subdirectories. It prints True if found and False if not.
-
-7.The shell supports input (<) and output (> or >>) redirection. Commands can take input from a file and/or send output to a file. > overwrites the file, >> appends, and errors are shown if the input file doesn’t exist.
-
-8.The shell supports pipes (|) to send the output of one command as input to another. Any number of commands can be piped.
-
-9.Redirection with pipeline Input/output redirection can occur within command pipelines, as the examples
-below show. Your shell should be able to handle this.
-
-10.The shell handles basic signals:
-
-    Ctrl-Z – Stops the current foreground process and moves it to the background.
-
-    Ctrl-C – Interrupts the current foreground process.
-
-    Ctrl-D – Exits the shell without affecting the terminal.
-    
-11.The shell supports TAB autocomplete for commands and files/directories. Single matches are completed automatically; multiple matches show all options or fill the common prefix.
-
-12.This shell support history. which enable us to see last 20 history command and also help us to navigate through the previous commands.
-    
+- `tests/run_tests.sh` — 47 checks that pipe commands into the shell and compare the output, e.g. `ls -l` against the real `ls -l`.
+- `tests/interactive_tests.py` — 20 checks that start the shell in a pseudo-terminal and type keys like a person: arrow keys, history, TAB, Ctrl-C, Ctrl-Z / `fg`, Ctrl-D.
+- GitHub Actions runs both on every push (see the badge above).

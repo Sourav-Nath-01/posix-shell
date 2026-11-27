@@ -1,36 +1,49 @@
 #ifndef SHELL_H
 #define SHELL_H
 
+#include "builtins.h"
+#include "completer.h"
+#include "executor.h"
+#include "history.h"
+#include "job_manager.h"
+#include "line_editor.h"
+#include "parser.h"
 #include <string>
-#include <vector>
-#include <dirent.h>
-using namespace std;
 
-// global
-extern string shellStart;
+// The shell: reads a line, parses it and runs it, until "exit" or Ctrl-D.
+// It owns all the other parts:
+//
+//   Shell
+//    |-- LineEditor       reads keys in raw mode; uses History and Completer
+//    |-- Parser           line -> tokens -> pipelines ($VAR and *.txt are expanded)
+//    |-- Executor         fork/exec, pipes, redirections
+//    |-- JobManager       process groups, the terminal, jobs/fg/bg
+//    |-- BuiltinRegistry  name -> Builtin object (CdCommand, LsCommand, ...)
+//    `-- History          last 20 commands, saved to ~/.posix_shell_history
+class Shell {
+public:
+    Shell();
+    int run();
 
-// functions
-string checkingPath(string dir, string home);
-string shellPrompt(string rootCheck);
-void splitToken(string str, vector<string>& args);
-void tokenize(string str, vector<string> &tokens);
-void runpwd();
-void runecho(vector<string> words);
-void runcd(vector<string> words, string& prevDir);
-void printAllDir(bool ,bool , int);
-void printAll(string ,mode_t ,string );
-void runls(vector<string>& );
-void runSearch(vector<string>& args);
-void search(string fileName);
-bool searchRecursively(DIR* currPath,string targetFile);
-void runBgProcess(vector<string>& args);
-void runHistory(vector<string>&);
-void runPinfo(pid_t pid,bool isBg,vector<string>& args);
-void ioRedirection(vector<string>& args);
-void runUsingExecv(vector<string>& args);
-void runCommand(vector<string>& args,bool isBgProcess, pid_t pid);
-void runPipeline(std::string input);
-void runForeGroundProcess(vector<string> args,string& prevDir);
-vector<string> autoComplete(string str);
+    // The parts keep references to each other, so a Shell must not be copied.
+    Shell(const Shell&) = delete;
+    Shell& operator=(const Shell&) = delete;
+
+private:
+    // Members are created in this order (see the constructor in shell.cpp).
+    std::string home;       // folder the shell was started in, shown as ~
+    bool interactive;       // true when a person types in a terminal
+    History history;
+    JobManager jobManager;
+    BuiltinRegistry builtins;
+    Completer completer;
+    LineEditor lineEditor;
+    Parser parser;
+    Executor executor;
+
+    void registerBuiltins();
+    std::string makePrompt() const;
+    bool readNextLine(std::string& line);
+};
+
 #endif
-

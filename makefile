@@ -1,36 +1,33 @@
-# Compiler settings
-CXX = g++
+CXX      = g++
 CXXFLAGS = -Wall -Wextra -std=c++17 -Iinclude
-LDFLAGS = -lreadline
-OBJ = obj/main.o obj/shell.o
+SRCS     = $(wildcard src/*.cpp)
+HEADERS  = $(wildcard include/*.h)
+OBJS     = $(SRCS:src/%.cpp=obj/%.o)
+BIN      = shell
 
-# Directories
-SRC_DIR = src
-OBJ_DIR = obj
-BIN = shell
+# Ready-to-run binary for GitHub Releases: optimised, with the C++ library built in.
+RELEASE_BIN   = posix-shell-linux-x86_64
+RELEASE_FLAGS = -O2 -static-libstdc++ -static-libgcc
 
-# Files
-SRCS = $(wildcard $(SRC_DIR)/*.cpp)
-OBJS = $(patsubst $(SRC_DIR)/%.cpp, $(OBJ_DIR)/%.o, $(SRCS))
-
-# Default target
 all: $(BIN)
 
-# Link object files
 $(BIN): $(OBJS)
-	$(CXX) $(CXXFLAGS) -o $@ $^ -lreadline
+	$(CXX) $(CXXFLAGS) -o $@ $^
 
-# Compile source files into objects
-$(OBJ_DIR)/%.o: $(SRC_DIR)/%.cpp | $(OBJ_DIR)
+obj/%.o: src/%.cpp $(HEADERS) | obj
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-# Ensure obj directory exists
-$(OBJ_DIR):
-	mkdir -p $(OBJ_DIR)
+obj:
+	mkdir -p obj
 
-# Clean build
+test: $(BIN)
+	./tests/run_tests.sh
+	python3 tests/interactive_tests.py
+
+release:
+	$(CXX) $(CXXFLAGS) $(RELEASE_FLAGS) -o $(RELEASE_BIN) $(SRCS)
+
 clean:
-	rm -rf $(OBJ_DIR) $(BIN)
+	rm -rf obj $(BIN) $(RELEASE_BIN)
 
-.PHONY: all clean
-
+.PHONY: all test release clean
