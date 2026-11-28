@@ -4,6 +4,7 @@
 #include <string>
 #include <termios.h>
 #include <vector>
+using namespace std;
 
 class Completer;
 class History;
@@ -33,18 +34,18 @@ public:
     LineEditor(const History& history, const Completer& completer);
 
     // Returns false when the user presses Ctrl-D on an empty line.
-    bool readLine(const std::string& prompt, std::string& line);
+    bool readLine(const string& prompt, string& line);
 
 private:
     const History& history;
     const Completer& completer;
 
     // The line being edited
-    std::string prompt;
-    std::string buffer;           // the text typed so far
+    string prompt;
+    string buffer;                // the text typed so far
     size_t cursor = 0;            // cursor position inside buffer
     size_t historyIndex = 0;      // history entry shown (== number of entries: the new line)
-    std::string unfinishedLine;   // what was typed before pressing UP
+    string unfinishedLine;        // what was typed before pressing UP
     int cursorRow = 0;            // screen row of the cursor, counted from the prompt's row
 
     int readKey();
@@ -54,8 +55,8 @@ private:
     void showOlderCommand();
     void showNewerCommand();
     void completeWord();
-    void replaceWord(size_t wordStart, const std::string& newWord);
-    void showMatches(const std::vector<std::string>& matches);
+    void replaceWord(size_t wordStart, const string& newWord);
+    void showMatches(const vector<string>& matches);
     void moveToEndOfInput();
     void redraw();
 };

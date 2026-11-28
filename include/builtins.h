@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+using namespace std;
 
 class History;
 class JobManager;
@@ -14,74 +15,74 @@ class JobManager;
 class Builtin {
 public:
     virtual ~Builtin() = default;
-    virtual void run(const std::vector<std::string>& args) = 0;
+    virtual void run(const vector<string>& args) = 0;
 };
 
 // Finds builtins by name.
 class BuiltinRegistry {
 public:
-    void add(const std::string& name, std::unique_ptr<Builtin> builtin);
-    Builtin* find(const std::string& name) const;   // nullptr if it isn't a builtin
-    std::vector<std::string> names() const;
+    void add(const string& name, unique_ptr<Builtin> builtin);
+    Builtin* find(const string& name) const;   // nullptr if it isn't a builtin
+    vector<string> names() const;
 
 private:
-    std::map<std::string, std::unique_ptr<Builtin>> builtins;
-    std::vector<std::string> builtinNames;
+    map<string, unique_ptr<Builtin>> builtins;
+    vector<string> builtinNames;
 };
 
 // ---------- the builtins ----------
 
 class CdCommand : public Builtin {
 public:
-    explicit CdCommand(const std::string& home);
-    void run(const std::vector<std::string>& args) override;
+    explicit CdCommand(const string& home);
+    void run(const vector<string>& args) override;
 private:
-    std::string home;
-    std::string previousDir;   // for "cd -"
+    string home;
+    string previousDir;   // for "cd -"
 };
 
 class PwdCommand : public Builtin {
 public:
-    void run(const std::vector<std::string>& args) override;
+    void run(const vector<string>& args) override;
 };
 
 class EchoCommand : public Builtin {
 public:
-    void run(const std::vector<std::string>& args) override;
+    void run(const vector<string>& args) override;
 };
 
 class ExitCommand : public Builtin {
 public:
-    void run(const std::vector<std::string>& args) override;
+    void run(const vector<string>& args) override;
 };
 
 // ls [-a] [-l] [files or folders...]   (in ls_command.cpp)
 class LsCommand : public Builtin {
 public:
-    explicit LsCommand(const std::string& home);
-    void run(const std::vector<std::string>& args) override;
+    explicit LsCommand(const string& home);
+    void run(const vector<string>& args) override;
 private:
-    std::string home;
-    void listFolder(const std::string& name, bool showHidden, bool longFormat);
+    string home;
+    void listFolder(const string& name, bool showHidden, bool longFormat);
 };
 
 class PinfoCommand : public Builtin {
 public:
-    explicit PinfoCommand(const std::string& home);
-    void run(const std::vector<std::string>& args) override;
+    explicit PinfoCommand(const string& home);
+    void run(const vector<string>& args) override;
 private:
-    std::string home;
+    string home;
 };
 
 class SearchCommand : public Builtin {
 public:
-    void run(const std::vector<std::string>& args) override;
+    void run(const vector<string>& args) override;
 };
 
 class HistoryCommand : public Builtin {
 public:
     explicit HistoryCommand(const History& history);
-    void run(const std::vector<std::string>& args) override;
+    void run(const vector<string>& args) override;
 private:
     const History& history;
 };
@@ -89,7 +90,7 @@ private:
 class JobsCommand : public Builtin {
 public:
     explicit JobsCommand(JobManager& jobManager);
-    void run(const std::vector<std::string>& args) override;
+    void run(const vector<string>& args) override;
 private:
     JobManager& jobManager;
 };
@@ -97,7 +98,7 @@ private:
 class FgCommand : public Builtin {
 public:
     explicit FgCommand(JobManager& jobManager);
-    void run(const std::vector<std::string>& args) override;
+    void run(const vector<string>& args) override;
 private:
     JobManager& jobManager;
 };
@@ -105,7 +106,7 @@ private:
 class BgCommand : public Builtin {
 public:
     explicit BgCommand(JobManager& jobManager);
-    void run(const std::vector<std::string>& args) override;
+    void run(const vector<string>& args) override;
 private:
     JobManager& jobManager;
 };

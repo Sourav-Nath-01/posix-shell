@@ -5,6 +5,7 @@
 #include "command.h"
 #include "job_manager.h"
 #include <string>
+using namespace std;
 
 // Runs pipelines:
 //  - every command runs in its own child process (fork + execvp),
@@ -25,7 +26,7 @@ private:
     void runBuiltinInShell(Builtin& builtin, const Command& command);
     void setUpChildProcess(pid_t processGroup, bool isForeground);
     void runCommandInChild(const Command& command);
-    std::string pipelineText(const Pipeline& pipeline);
+    string pipelineText(const Pipeline& pipeline);
 };
 
 #endif

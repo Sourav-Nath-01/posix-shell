@@ -4,10 +4,11 @@
 #include "command.h"
 #include <string>
 #include <vector>
+using namespace std;
 
 // A piece of a command line: a word like "ls" or an operator like "|".
 struct Token {
-    std::string text;
+    string text;
     bool isOperator = false;    // true for ; | & < > >>
     bool hasWildcard = false;   // true if the word has an unquoted * ? or [
 };
@@ -24,12 +25,12 @@ struct Token {
 class Parser {
 public:
     // Returns false (and prints why) if the line has a syntax error.
-    bool parse(const std::string& line, std::vector<Pipeline>& pipelines);
+    bool parse(const string& line, vector<Pipeline>& pipelines);
 
 private:
-    bool tokenize(const std::string& line, std::vector<Token>& tokens);
-    void addWord(const Token& word, std::vector<std::string>& args);
-    bool syntaxError(const std::string& nearText);
+    bool tokenize(const string& line, vector<Token>& tokens);
+    void addWord(const Token& word, vector<string>& args);
+    bool syntaxError(const string& nearText);
 };
 
 #endif

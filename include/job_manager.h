@@ -5,13 +5,14 @@
 #include <sys/types.h>
 #include <termios.h>
 #include <vector>
+using namespace std;
 
 // A pipeline started by the shell, e.g. "sleep 5 | wc &".
 struct Job {
     int id = 0;               // job number shown as [1], [2] ...
     pid_t processGroup = 0;   // all processes of the job are in this group
-    std::vector<pid_t> pids;  // processes of the job that are still running
-    std::string text;         // the command line, for messages like "[1] Done  sleep 5"
+    vector<pid_t> pids;       // processes of the job that are still running
+    string text;              // the command line, for messages like "[1] Done  sleep 5"
     bool stopped = false;     // true after Ctrl-Z
 };
 
@@ -32,17 +33,17 @@ public:
 
     // The jobs, fg and bg commands
     void printJobs();
-    void bringToForeground(const std::vector<std::string>& args);
-    void continueInBackground(const std::vector<std::string>& args);
+    void bringToForeground(const vector<string>& args);
+    void continueInBackground(const vector<string>& args);
 
 private:
     bool interactive;
     pid_t shellProcessGroup = 0;
     struct termios shellTerminalModes;      // restored after every foreground job
-    std::vector<Job> jobs;                  // background jobs and stopped jobs
+    vector<Job> jobs;                       // background jobs and stopped jobs
 
     int nextJobId() const;
-    int findJob(const std::vector<std::string>& args) const;
+    int findJob(const vector<string>& args) const;
     void updateJob(pid_t pid, int status);
     void continueJob(const Job& job);
 };

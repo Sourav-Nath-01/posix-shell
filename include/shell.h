@@ -9,6 +9,7 @@
 #include "line_editor.h"
 #include "parser.h"
 #include <string>
+using namespace std;
 
 // The shell: reads a line, parses it and runs it, until "exit" or Ctrl-D.
 // It owns all the other parts:
@@ -31,7 +32,7 @@ public:
 
 private:
     // Members are created in this order (see the constructor in shell.cpp).
-    std::string home;       // folder the shell was started in, shown as ~
+    string home;            // folder the shell was started in, shown as ~
     bool interactive;       // true when a person types in a terminal
     History history;
     JobManager jobManager;
@@ -42,8 +43,8 @@ private:
     Executor executor;
 
     void registerBuiltins();
-    std::string makePrompt() const;
-    bool readNextLine(std::string& line);
+    string makePrompt() const;
+    bool readNextLine(string& line);
 };
 
 #endif
